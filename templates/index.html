@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>API de Búsquedas</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef2ff;
+      color: #1e1e2f;
+    }
+
+    header {
+      background: #312e81;
+      color: white;
+      padding: 25px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 30px auto;
+      padding: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 25px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 15px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #bbb;
+      margin-top: 6px;
+      font-size: 15px;
+    }
+
+    button {
+      margin-top: 20px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      padding: 14px 22px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background: #3730a3;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .resultado {
+      background: #f8fafc;
+      border-left: 6px solid #4f46e5;
+      padding: 18px;
+      border-radius: 10px;
+      min-height: 260px;
+    }
+
+    .resultado h3 {
+      margin-top: 0;
+      color: #312e81;
+    }
+
+    .paso {
+      background: white;
+      padding: 8px;
+      margin: 6px 0;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+    }
+
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Modelos de Búsqueda</h1>
+  <p>DFS, BFS y Costo Uniforme</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h2>Datos de entrada</h2>
+
+    <label>Estado inicial del puzzle</label>
+    <input id="estadoInicial" value="4,2,3,1">
+
+    <label>Solución del puzzle</label>
+    <input id="solucionPuzzle" value="1,2,3,4">
+
+    <label>Ciudad inicial</label>
+    <input id="ciudadInicial" value="JILOYORK">
+
+    <label>Ciudad destino</label>
+    <input id="ciudadDestino" value="MONTERREY">
+
+    <button onclick="ejecutarBusquedas()">Ejecutar búsquedas</button>
+  </div>
+
+  <div class="grid">
+    <div class="resultado">
+      <h3>Búsqueda en Profundidad DFS</h3>
+      <div id="resultadoDFS">Sin ejecutar</div>
+    </div>
+
+    <div class="resultado">
+      <h3>Búsqueda en Amplitud BFS</h3>
+      <div id="resultadoBFS">Sin ejecutar</div>
+    </div>
+
+    <div class="resultado">
+      <h3>Costo Uniforme UCS</h3>
+      <div id="resultadoUCS">Sin ejecutar</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function convertirLista(texto) {
+    return texto.split(",").map(num => parseInt(num.trim()));
+  }
+
+  function mostrarPuzzle(data) {
+    if (!data.encontrado) {
+      return "<p class='error'>No se encontró solución</p>";
+    }
+
+    let html = `
+      <p><b>Encontrado:</b> Sí</p>
+      <p><b>Pasos:</b> ${data.pasos}</p>
+      <p><b>Nodos visitados:</b> ${data.visitados}</p>
+      <h4>Camino:</h4>
+    `;
+
+    data.camino.forEach((paso, index) => {
+      html += `<div class="paso">Paso ${index}: [${paso.join(", ")}]</div>`;
+    });
+
+    return html;
+  }
+
+  function mostrarUCS(data) {
+    if (!data.encontrado) {
+      return "<p class='error'>No se encontró ruta</p>";
+    }
+
+    let html = `
+      <p><b>Encontrado:</b> Sí</p>
+      <p><b>Costo total:</b> ${data.costo_total}</p>
+      <p><b>Pasos:</b> ${data.pasos}</p>
+      <p><b>Nodos visitados:</b> ${data.visitados}</p>
+      <h4>Ruta:</h4>
+    `;
+
+    data.camino.forEach((ciudad, index) => {
+      html += `<div class="paso">${index + 1}. ${ciudad}</div>`;
+    });
+
+    return html;
+  }
+
+  async function ejecutarBusquedas() {
+    const estadoInicial = convertirLista(document.getElementById("estadoInicial").value);
+    const solucionPuzzle = convertirLista(document.getElementById("solucionPuzzle").value);
+    const ciudadInicial = document.getElementById("ciudadInicial").value;
+    const ciudadDestino = document.getElementById("ciudadDestino").value;
+
+    document.getElementById("resultadoDFS").innerHTML = "Ejecutando...";
+    document.getElementById("resultadoBFS").innerHTML = "Ejecutando...";
+    document.getElementById("resultadoUCS").innerHTML = "Ejecutando...";
+
+    try {
+      const respuesta = await fetch("/api/busquedas/todas", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          estado_inicial: estadoInicial,
+          solucion_puzzle: solucionPuzzle,
+          ciudad_inicial: ciudadInicial,
+          ciudad_destino: ciudadDestino
+        })
+      });
+
+      const data = await respuesta.json();
+
+      document.getElementById("resultadoDFS").innerHTML =
+        mostrarPuzzle(data.busqueda_profundidad_DFS);
+
+      document.getElementById("resultadoBFS").innerHTML =
+        mostrarPuzzle(data.busqueda_amplitud_BFS);
+
+      document.getElementById("resultadoUCS").innerHTML =
+        mostrarUCS(data.busqueda_costo_uniforme_UCS);
+
+    } catch (error) {
+      document.getElementById("resultadoDFS").innerHTML = "<p class='error'>Error al conectar con la API</p>";
+      document.getElementById("resultadoBFS").innerHTML = "<p class='error'>Error al conectar con la API</p>";
+      document.getElementById("resultadoUCS").innerHTML = "<p class='error'>Error al conectar con la API</p>";
+      console.error(error);
+    }
+  }
+</script>
+
+</body>
+</html>
